@@ -13,16 +13,17 @@ Une seule identité, un seul chiffrement (Signal Protocol), deux transports inte
 ## État du projet
 
 Fondation posée : modèle de domaine, abstraction de transport, routage bi-canal,
-et la couche LoRa (framing binaire, fragmentation, réassemblage) — **24 tests au vert**.
+couche LoRa (framing binaire, fragmentation, réassemblage) — **24 tests au vert** —
+et une première interface Compose.
 
 | Module           | État | Contenu                                                        |
 |------------------|------|----------------------------------------------------------------|
 | `core-model`     | ✅   | Enveloppe applicative, identités, NodeId LoRa                   |
 | `transport-api`  | ✅   | Interface `Transport`, `MessageRouter` (choix du canal)         |
 | `transport-lora` | ✅   | Framing, fragmentation/réassemblage, transport simulé           |
+| `app`            | ✅   | UI Compose : conversations, chat, réglages du canal              |
 | `core-crypto`    | 🚧   | Interface définie ; intégration `libsignal` à venir             |
 | `transport-data` | ⬜   | Client relais WebSocket                                         |
-| `app`            | ⬜   | UI Jetpack Compose                                              |
 | `firmware/`      | ⬜   | Firmware ESP32/STM32 + SX127x/SX1262                            |
 
 ## Choix techniques
@@ -42,17 +43,34 @@ et la couche LoRa (framing binaire, fragmentation, réassemblage) — **24 tests
 
 Détails complets : **[ARCHITECTURE.md](ARCHITECTURE.md)**.
 
+## L'interface
+
+Trois écrans, volontairement minimalistes :
+
+- **Conversations** — liste, aperçu, et le canal du dernier message.
+- **Chat** — bulles, horodatage, et une pastille indiquant par quel canal chaque
+  message est passé. Sans data, le bouton média est désactivé *avec sa raison affichée*.
+- **Réglages du canal** — politique d'émission (auto / data / LoRa / redondant) et
+  deux interrupteurs de simulation pour tester la bascule sans réseau ni radio.
+
+L'UI est branchée sur le **vrai `MessageRouter`** : couper la data dans les réglages
+provoque la vraie bascule vers LoRa, et tenter d'envoyer un média sans data produit
+le vrai refus du routeur. Les conversations, elles, sont encore en mémoire et le
+chiffrement n'est pas branché.
+
 ## Build
 
-Nécessite un JDK 17+ (testé sur JDK 21). Les modules de la fondation sont du Kotlin pur,
-donc compilables et testables **sans SDK Android** :
+Ouvrir le projet dans **Android Studio** et lancer le module `app`.
+
+Le wrapper Gradle est inclus, donc pas besoin d'installer Gradle. Les modules de la
+fondation sont du Kotlin pur et restent testables en ligne de commande :
 
 ```bash
-gradle build   # compile tout et exécute les tests
-gradle test    # tests seuls
+./gradlew :transport-lora:test :transport-api:test
 ```
 
-Le SDK Android ne sera requis qu'à l'arrivée du module `app`.
+Un build complet (`./gradlew build`) requiert désormais le SDK Android, puisque le
+module `app` en fait partie.
 
 ## Suite
 
